@@ -110,6 +110,24 @@ def _auto_tpi_advanced(method: str) -> Callable[[Infos], bool]:
     )
 
 
+def _legacy_auto_tpi_sections() -> list[Section]:
+    """The avg/ema Auto TPI steps, which VT removed in 11.0; empty when VT no longer has them."""
+    if not all(
+        hasattr(c, name)
+        for name in (
+            "AUTO_TPI_METHOD_AVG",
+            "AUTO_TPI_METHOD_EMA",
+            "CONF_AUTO_TPI_CALCULATION_METHOD",
+            "CONF_AUTO_TPI_ENABLE_ADVANCED_SETTINGS",
+        )
+    ) or not all(hasattr(s, name) for name in ("STEP_AUTO_TPI_AVG_SETTINGS_SCHEMA", "STEP_AUTO_TPI_EMA_SETTINGS_SCHEMA")):
+        return []
+    return [
+        Section("auto_tpi_avg_settings", _auto_tpi_advanced(c.AUTO_TPI_METHOD_AVG), lambda _: s.STEP_AUTO_TPI_AVG_SETTINGS_SCHEMA, parent="tpi"),
+        Section("auto_tpi_ema_settings", _auto_tpi_advanced(c.AUTO_TPI_METHOD_EMA), lambda _: s.STEP_AUTO_TPI_EMA_SETTINGS_SCHEMA, parent="tpi"),
+    ]
+
+
 SECTIONS: list[Section] = [
     Section(
         "main",
@@ -128,8 +146,7 @@ SECTIONS: list[Section] = [
         spec_schema=lambda _: s.STEP_CENTRAL_TPI_DATA_SCHEMA,
     ),
     Section("auto_tpi_configuration", _auto_tpi_visible, lambda _: s.STEP_AUTO_TPI_CONFIGURATION_SCHEMA, parent="tpi"),
-    Section("auto_tpi_avg_settings", _auto_tpi_advanced(c.AUTO_TPI_METHOD_AVG), lambda _: s.STEP_AUTO_TPI_AVG_SETTINGS_SCHEMA, parent="tpi"),
-    Section("auto_tpi_ema_settings", _auto_tpi_advanced(c.AUTO_TPI_METHOD_EMA), lambda _: s.STEP_AUTO_TPI_EMA_SETTINGS_SCHEMA, parent="tpi"),
+    *_legacy_auto_tpi_sections(),
     Section(
         "presets",
         lambda infos: infos.get(c.CONF_THERMOSTAT_TYPE) in (c.CONF_THERMOSTAT_SWITCH, c.CONF_THERMOSTAT_VALVE, c.CONF_THERMOSTAT_CLIMATE),
